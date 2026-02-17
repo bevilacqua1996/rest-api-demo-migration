@@ -1,8 +1,7 @@
 package com.jug.demo.services;
 
-import com.jug.demo.entities.ClientEntity;
-import com.jug.demo.generated.models.ClientRequest;
-import com.jug.demo.generated.models.ClientResponse;
+import com.jug.demo.dto.ClientRequest;
+import com.jug.demo.dto.ClientResponse;
 
 import java.util.List;
 import java.util.Optional;
