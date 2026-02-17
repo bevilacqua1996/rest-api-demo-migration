@@ -3,7 +3,7 @@ package com.jug.demo.entities;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "demo_entity_spring")
+@Table(name = "demo_entity_quarkus")
 public class ClientEntity {
 
     @Id
@@ -12,26 +12,9 @@ public class ClientEntity {
     private String name;
     private String email;
 
-
     public ClientEntity() {
-
     }
 
-    public ClientEntity(long l, String testEntity, String testSurname) {
-        this.id = l;
-        this.name = testEntity;
-        this.email = testSurname;
-    }
-
-    public void ClientEntity(long l, String s) {
-        this.id = l;
-        this.name = s;
-    }
-
-    public void ClientEntity() {
-    }
-
-    // Getters and Setters
     public Long getId() {
         return id;
     }

@@ -1,111 +1,43 @@
-# 📘 Documentando uma API Spring Boot com SpringDoc OpenAPI
+# rest-api-demo-migration — status após migração para Quarkus
 
-Este projeto demonstra como converter uma API REST padrão do Spring Boot para utilizar **SpringDoc OpenAPI** (Swagger UI) para documentação interativa dos endpoints.
+Este repositório contém uma aplicação originalmente em Spring Boot que foi parcialmente migrada para Quarkus. O README foi atualizado para explicar a nova estrutura, como rodar em modo de desenvolvimento e onde estão os artefatos e documentos de migração.
 
----
+## Estrutura importante (resumida)
+- `pom.xml` — POM do módulo Quarkus (raiz do repositório agora aponta para o módulo convertido).
+- `src/main/java/...` — código fonte Java (moved from legacy `main` folder).
+- `src/main/resources/application.properties` — configuração Quarkus/H2 para dev.
+- `src/test/java/...` — testes de integração adicionados (`ClientResourceIT`).
+- `.github/agents/MIGRACAO_QUARKUS_AGENT.md` — agente de migração com playbook e lições aprendidas.
+- `MIGRATION_REPORT.md` — relatório gerado da migração do feature `Client`.
 
-## 🎯 Objetivo
+## Como rodar em modo dev (Quarkus)
+1. Iniciar Quarkus em modo dev na porta 8081:
 
-- Adicionar o SpringDoc ao projeto
-- Gerar documentação automática da API
-- Enriquecer os endpoints com descrições usando anotações OpenAPI
-- Acessar e testar os endpoints diretamente pela interface Swagger
-
----
-
-## ✅ Pré-requisitos
-
-- Projeto Spring Boot funcionando
-- Java 17 ou superior
-- Maven ou Gradle configurado
-
----
-
-## 🚀 Passo a passo
-
-### 1. Adicione a dependência no projeto
-
-#### ➡️ Maven
-
-```xml
-<dependency>
-  <groupId>org.springdoc</groupId>
-  <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-  <version>2.5.0</version>
-</dependency>
+```bash
+mvn -f pom.xml quarkus:dev -Dquarkus.http.port=8081
 ```
 
-#### ➡️ Gradle
+2. Endpoints úteis durante desenvolvimento:
+  - API: `http://localhost:8081/demo/v1/client`
+  - OpenAPI: `http://localhost:8081/q/openapi`
+  - Dev UI: `http://localhost:8081/q/dev-ui`
 
-```groovy
-implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.5.0'
+## Rodar testes (integração)
+
+```bash
+mvn -f pom.xml test
 ```
 
----
+O projeto inclui um teste de integração `ClientResourceIT` que usa `QuarkusTest` + RestAssured.
 
-### 2. Rode a aplicação
+## Observações sobre a migração
+- As fontes foram movidas de `main/java` para `src/main/java` para obedecer ao padrão Maven.
+- OpenAPI generation was used during migration but was disabled for controller generation to avoid duplicate endpoints; prefer `modelsOnly` or `interfaceOnly` if you re-enable codegen.
+- See `MIGRATION_REPORT.md` and `.github/agents/MIGRACAO_QUARKUS_AGENT.md` for details and recommended next steps.
 
-Acesse a documentação Swagger gerada automaticamente:
-
-📎 `http://localhost:8080/swagger-ui.html`
-
----
-
-### 3. Documente seus endpoints com anotações (opcional)
-
-```java
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
-@RestController
-@RequestMapping("/usuarios")
-@Tag(name = "Usuários", description = "Operações relacionadas a usuários")
-public class UsuarioController {
-
-    @GetMapping
-    @Operation(
-        summary = "Lista todos os usuários",
-        description = "Retorna uma lista completa dos usuários cadastrados."
-    )
-    public List<UsuarioDTO> listar() {
-        // lógica de listagem
-    }
-}
-```
+## Próximos passos sugeridos
+- Reavaliar estratégia de geração OpenAPI (models-only) ou manter recursos manuais.
+- Adicionar cobertura de testes e CI pipeline.
 
 ---
-
-### 4. (Opcional) Personalize informações da documentação
-
-```java
-@Configuration
-public class OpenApiConfig {
-
-    @Bean
-    public OpenAPI customOpenAPI() {
-        return new OpenAPI()
-            .info(new Info()
-                .title("Minha API")
-                .version("1.0")
-                .description("Documentação da API de usuários"));
-    }
-}
-```
-
----
-
-## ✅ Desafio prático
-
-1. Utilize DTOs para transferencia de informação entre repository e controller
-2. Valide os dados com `@Valid` no DTO
-3. Documente o endpoint com `@Operation`
-4. Teste no Swagger UI!
-
----
-
-## 📌 Referência
-
-- [SpringDoc OpenAPI Docs](https://springdoc.org/)
-- [OpenAPI Specification](https://swagger.io/specification/)
-
----
+Arquivo atualizado automaticamente: 2026-02-17

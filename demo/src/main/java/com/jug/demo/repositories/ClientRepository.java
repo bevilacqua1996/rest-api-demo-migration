@@ -1,7 +1,10 @@
 package com.jug.demo.repositories;
 
 import com.jug.demo.entities.ClientEntity;
-import org.springframework.data.jpa.repository.JpaRepository;
+import io.quarkus.hibernate.orm.panache.PanacheRepository;
+import jakarta.enterprise.context.ApplicationScoped;
 
-public interface ClientRepository extends JpaRepository<ClientEntity, Long> {
+@ApplicationScoped
+public class ClientRepository implements PanacheRepository<ClientEntity> {
+
 }

@@ -154,3 +154,86 @@ Se quiser, o próximo incremento é eu transformar este guia em:
 - checklist executável da migração;
 - template de issue/PR para cada fase;
 - prompt avançado com regras específicas deste projeto.
+
+---
+
+## Lições aprendidas (práticas) — atualização pós-migração
+
+Durante a migração do repositório `rest-api-demo-migration/demo` (feita em 2026-02-17) coletamos observações operacionais que devem ser incorporadas ao agente para reduzir risco e trabalho manual:
+
+- Java / BOM:
+   - Validar localmente o JDK antes de rodar builds: versões modernas do Quarkus usadas aqui exigiram Java 21. O agente deve checar `java -version` e avisar se a versão é incompatível.
+   - Preferir um BOM Quarkus estável presente no Maven Central; falhas de resolução aumentam o ciclo de debugging.
+
+- OpenAPI generator:
+   - Gerar *controllers* automaticamente frequentemente causa conflitos quando já existem recursos manuais (duplicação de endpoints e DeploymentException em Quarkus dev).
+   - Estratégia recomendada: gerar apenas *models* ou usar `interfaceOnly` (gerar interfaces). Implementações de recurso devem ser manuais ou geradas em arquivos separados e revisadas.
+   - Se geração for utilizada, o agente deve automaticamente:
+      1) adicionar `target/generated-sources/openapi` (ou equivalente) ao classpath via `build-helper-maven-plugin`;
+      2) adicionar dependências que os artefatos gerados possam referenciar (`jakarta.servlet-api`, `jakarta.validation-api`, `swagger-annotations`, `swagger-jaxrs`);
+      3) detectar endpoints duplicados antes de iniciar Quarkus dev e parar a pipeline com instruções claras (ex.: "Disable controller generation or remove generated controllers").
+
+- Iteração dev e empacotamento:
+   - Usar `mvn quarkus:dev` para iteração rápida. Permitir parâmetro `-Dquarkus.http.port` para evitar conflitos de porta.
+   - O empacotamento Quarkus produz layouts específicos (runner/fast-jar); executar o artefato empacotado pode requerer passos específicos do Quarkus (verificar `target/quarkus-app/run.jar` ou usar `mvn -Dquarkus.package.type=native` quando aplicável).
+
+- Dependências e generated-sources:
+   - Artefatos gerados podem depender de bibliotecas não usadas pelo código manual. O agente deve escanear os imports nos arquivos gerados e garantir que as dependências Maven correspondentes existem no POM do módulo Quarkus.
+
+- Testes e validação contratual:
+   - Criar um estágio automático de smoke tests (GET/POST) após cada migração de controller para validar o contrato público.
+   - Adicionar testes de integração (Quarkus Test + RestAssured) como critério de aceitação antes de considerar a migração completa.
+
+## Ajustes no playbook do agente
+
+- Passo de Discovery: além de mapear controllers/services/repositories, capturar:
+   - se há `openapi.yaml` e como ele é usado (source-of-truth ou apenas documentação);
+   - se existem controladores gerados previamente (ex.: codegen output) para evitar re-geração acidental.
+
+- Passo de Gerar Quarkus Bootstrap:
+   - provisionar `build-helper-maven-plugin` no `pom.xml` se a geração for necessária;
+   - inserir checagem de JDK e BOM antes de executar qualquer plugin de geração/compilação.
+
+- Migração por vertical (refinada):
+   1. Gerar apenas modelos do OpenAPI (ou interfaceOnly).
+   2. Implementar manualmente o recurso JAX-RS (preservar path, métodos, códigos HTTP).
+   3. Migrar service e repository (Panache) e executar `mvn -DskipTests package`.
+   4. Iniciar `mvn quarkus:dev` e rodar smoke tests automatizados.
+
+## Automação e validações a adicionar ao agente
+
+- Detectar duplicação de endpoints entre fontes geradas e código manual (analisar anotações `@Path`/`@RequestMapping` e URIs geradas).
+- Validação de ambiente: checar `java -version` e `mvn -v`, avisar se incompatível.
+- Em pipelines: adicionar step `generate-models-only` e `validate-no-duplicate-endpoints` antes do deploy.
+
+## Exemplos de configurações que o agente pode aplicar automaticamente
+
+- `build-helper-maven-plugin` snippet para incluir generated-sources:
+
+```xml
+<plugin>
+   <groupId>org.codehaus.mojo</groupId>
+   <artifactId>build-helper-maven-plugin</artifactId>
+   <version>3.3.0</version>
+   <executions>
+      <execution>
+         <id>add-source</id>
+         <phase>generate-sources</phase>
+         <goals>
+            <goal>add-source</goal>
+         </goals>
+         <configuration>
+            <sources>
+               <source>${project.build.directory}/generated-sources/openapi</source>
+            </sources>
+         </configuration>
+      </execution>
+   </executions>
+</plugin>
+```
+
+---
+
+Use este arquivo como a versão oficial do profile `quarkus-migration-agent` para este repositório; ele incorpora decisões, mitigations e passos que provaram ser efetivos durante a migração do `Client` feature.
+
+FIM — atualização 2026-02-17
